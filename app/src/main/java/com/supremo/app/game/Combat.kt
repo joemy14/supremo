@@ -22,8 +22,9 @@ object Combat {
         else -> a.strength > b.strength
     }
 
-    /** Resolves a challenge. Equal ranks remove each other, per the original rules. */
+    /** Resolves a challenge. Any piece captures the Flag, otherwise equal ranks remove each other. */
     fun resolve(attacker: Rank, defender: Rank): Outcome = when {
+        defender == Rank.FLAG -> Outcome.ATTACKER_WINS
         attacker == defender -> Outcome.BOTH_REMOVED
         beats(attacker, defender) -> Outcome.ATTACKER_WINS
         beats(defender, attacker) -> Outcome.DEFENDER_WINS
