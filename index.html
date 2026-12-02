@@ -1,0 +1,298 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supremo</title>
+<style>
+  body{margin:0;background:#FBF6F6;font-family:sans-serif;color:#3A2F31;text-align:center;padding:8px}
+  h1{color:#7A1F2B;margin:6px 0}
+  #msg{min-height:44px;padding:0 10px;font-size:15px}
+  #stats{font-size:13px;margin-bottom:6px}
+  #board{display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(8,1fr);
+         width:min(96vw,420px);aspect-ratio:9/8;margin:auto;border:2px solid #7A1F2B;background:#fff}
+  .c{border:0.5px solid #D9C4C6;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+     font-size:11px;font-weight:bold;cursor:pointer;position:relative}
+  .c.setup{background:#FBF6F6}
+  .c.sel{background:#F3DADD}
+  .c.target{outline:3px solid #7A1F2B;outline-offset:-3px}
+  .p,.e{width:82%;height:82%;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+  .p{background:#7A1F2B}
+  .e{background:#3A2F31}
+  .dot{width:30%;height:30%;border-radius:50%;background:rgba(122,31,43,.4)}
+  #tray{margin-top:10px}
+  #tray button{margin:3px;padding:6px 8px;border:0;border-radius:14px;background:#F3DADD;color:#3A2F31;font-weight:bold;font-size:13px}
+  #tray button.on{background:#7A1F2B;color:#fff}
+  #tray button:disabled{opacity:.4}
+  #tray button.btn{background:#7A1F2B;color:#fff;padding:10px 18px;font-size:16px}
+</style>
+</head>
+<body>
+<h1>Supremo</h1>
+<div id="msg"></div>
+<div id="stats"></div>
+<div id="board"></div>
+<div id="tray"></div>
+
+<script>
+const COLS = 9, ROWS = 8, BIG = 100000;
+const RANKS = [
+  ['F','Flag',0],['Sp','Spy',0],['Pt','Private',1],['Sg','Sergeant',2],['2Lt','2nd Lieutenant',3],
+  ['1Lt','1st Lieutenant',4],['Cp','Captain',5],['Mj','Major',6],['LtC','Lt Colonel',7],['Col','Colonel',8],
+  ['G1','1-Star General',9],['G2','2-Star General',10],['G3','3-Star General',11],['G4','4-Star General',12],['G5','5-Star General',13]
+];
+const STR = {}, NAME = {};
+RANKS.forEach(([id,name,s]) => { STR[id] = s; NAME[id] = name; });
+const ARMY = {F:1,Sp:2,Pt:6,Sg:1,'2Lt':1,'1Lt':1,Cp:1,Mj:1,LtC:1,Col:1,G1:1,G2:1,G3:1,G4:1,G5:1};
+
+const isOfficer = r => r !== 'F' && r !== 'Sp' && STR[r] >= 2;
+function beats(a, b) {
+  if (b === 'F') return true;          // any piece captures the Flag
+  if (a === 'F') return false;
+  if (a === 'Sp') return isOfficer(b); // Spy beats officers
+  if (b === 'Sp') return a === 'Pt';   // only a Private beats a Spy
+  return STR[a] > STR[b];
+}
+function resolve(a, b) {
+  if (b === 'F') return 'att';
+  if (a === b) return 'both';
+  if (beats(a, b)) return 'att';
+  if (beats(b, a)) return 'def';
+  return 'both';
+}
+
+const rowOf = i => Math.floor(i / COLS);
+function nbrs(i) {
+  const c = i % COLS, r = rowOf(i), out = [];
+  if (c < COLS - 1) out.push(i + 1);
+  if (c > 0) out.push(i - 1);
+  if (r < ROWS - 1) out.push(i + COLS);
+  if (r > 0) out.push(i - COLS);
+  return out;
+}
+function movesFrom(b, i) {
+  return nbrs(i).filter(j => !b[j] || b[j].side !== b[i].side);
+}
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Applies a move to a copy of the board. Returns the new board and the winner, if any.
+function apply(b, f, t) {
+  const nb = b.slice();
+  const m = nb[f], tg = nb[t];
+  nb[f] = null;
+  let winner = null;
+  if (!tg) {
+    nb[t] = {...m};
+  } else {
+    const o = resolve(m.r, tg.r);
+    if (o === 'att') { nb[t] = {...m, rev: true}; if (tg.r === 'F') winner = m.side; }
+    else if (o === 'def') { nb[t] = {...tg, rev: true}; }
+    else nb[t] = null;
+  }
+  if (!winner) {
+    const fi = nb.findIndex(p => p && p.side === m.side && p.r === 'F');
+    if (fi >= 0 && rowOf(fi) === (m.side === 'P' ? 0 : ROWS - 1)) winner = m.side;
+  }
+  return {b: nb, winner};
+}
+
+function placeComputer(lv) {
+  const free = shuffle([...Array(27).keys()]);   // rows 0-2
+  const ranks = [];
+  for (const k in ARMY) for (let n = 0; n < ARMY[k]; n++) ranks.push(k);
+  const put = (rk, i) => {
+    board[i] = {side:'C', r:rk, rev:false};
+    ranks.splice(ranks.indexOf(rk), 1);
+    free.splice(free.indexOf(i), 1);
+  };
+  if (lv >= 2) {
+    put('F', free.find(i => rowOf(i) === 0));          // Flag in back row
+    put('Sp', free.find(i => rowOf(i) === 2));         // Spies in front row
+    put('Sp', free.find(i => rowOf(i) === 2));
+  }
+  if (lv >= 3) {
+    const fi = board.findIndex(p => p && p.r === 'F');
+    nbrs(fi).filter(i => free.includes(i)).slice(0, 2).forEach(i => put('Pt', i));
+  }
+  free.forEach((i, n) => { board[i] = {side:'C', r:ranks[n], rev:false}; });
+}
+
+function val(r) { return r === 'F' ? 0 : r === 'Sp' ? 3 : STR[r]; }
+function evalBoard(b) {
+  let s = 0;
+  b.forEach((p, i) => {
+    if (!p) return;
+    if (p.side === 'C') { s += val(p.r); if (p.r === 'F') s += rowOf(i) * 5; }
+    else s -= p.rev ? val(p.r) : val('Pt');        // hidden enemy pieces count as Privates
+  });
+  return s;
+}
+function replyScore(b) {
+  const moves = [];
+  b.forEach((p, i) => { if (p && p.side === 'P') movesFrom(b, i).forEach(j => moves.push([i, j])); });
+  if (!moves.length) return BIG;
+  let worst = Infinity;
+  for (const [f, t] of moves) {
+    const r = apply(b, f, t);
+    const s = r.winner === 'P' ? -BIG : r.winner === 'C' ? BIG : evalBoard(r.b);
+    if (s < worst) worst = s;
+  }
+  return worst;
+}
+function chooseMove(b, lv) {
+  const moves = [];
+  b.forEach((p, i) => { if (p && p.side === 'C') movesFrom(b, i).forEach(j => moves.push([i, j])); });
+  if (!moves.length) return null;
+  if (lv === 1) return moves[Math.floor(Math.random() * moves.length)];
+  let best = null, bestScore = -Infinity;
+  for (const [f, t] of shuffle(moves)) {
+    const r = apply(b, f, t);
+    const s = r.winner === 'C' ? BIG : r.winner === 'P' ? -BIG
+            : lv >= 3 ? replyScore(r.b) : evalBoard(r.b);
+    if (s > bestScore) { bestScore = s; best = [f, t]; }
+  }
+  return best;
+}
+
+// ----- game state -----
+let stats = JSON.parse(localStorage.getItem('supremo') || 'null') || {wins:0, losses:0, best:1, level:1};
+let level = stats.level;
+let board, phase, sel = null, legal = [], picked = null, remaining, winner = null;
+
+function save() { localStorage.setItem('supremo', JSON.stringify(stats)); }
+function say(t) { document.getElementById('msg').textContent = t; }
+function levelHint() {
+  const how = level === 1 ? 'moves randomly' : level === 2 ? 'looks 1 move ahead' : 'looks 2 moves ahead';
+  return `Level ${level}: computer ${how}. Place your pieces in the bottom three rows.`;
+}
+
+function newSetup() {
+  board = Array(COLS * ROWS).fill(null);
+  placeComputer(level);
+  remaining = {...ARMY};
+  picked = null; phase = 'setup'; sel = null; legal = []; winner = null;
+  say(levelHint());
+  render();
+}
+
+function tapSetup(i) {
+  if (rowOf(i) < 5) return;
+  const p = board[i];
+  if (p) {
+    board[i] = null;
+    remaining[p.r]++;
+  } else if (picked && remaining[picked] > 0) {
+    board[i] = {side:'P', r:picked, rev:false};
+    remaining[picked]--;
+    if (remaining[picked] === 0) picked = null;
+  }
+  render();
+}
+
+function startGame() {
+  if (Object.values(remaining).some(n => n > 0)) return;
+  phase = 'play';
+  say('Your move.');
+  render();
+}
+
+function tapBoard(i) {
+  if (phase !== 'play') return;
+  if (sel !== null && legal.includes(i)) { playerMove(sel, i); return; }
+  const p = board[i];
+  if (p && p.side === 'P') { sel = i; legal = movesFrom(board, i); }
+  else { sel = null; legal = []; }
+  render();
+}
+
+function playerMove(f, t) {
+  let text = '';
+  const mine = board[f], theirs = board[t];
+  if (theirs) text += `Your ${NAME[mine.r]} challenged ${NAME[theirs.r]}. `;
+  const r = apply(board, f, t);
+  board = r.b; sel = null; legal = [];
+  if (r.winner) { finish(r.winner); return; }
+
+  const m = chooseMove(board, level);
+  if (!m) { finish('P'); return; }
+  const cm = board[m[0]], ct = board[m[1]];
+  if (ct) text += `Computer's ${NAME[cm.r]} challenged your ${NAME[ct.r]}. `;
+  const r2 = apply(board, m[0], m[1]);
+  board = r2.b;
+  if (r2.winner) { finish(r2.winner); return; }
+  say(text + 'Your move.');
+  render();
+}
+
+function finish(w) {
+  phase = 'over'; winner = w; sel = null; legal = [];
+  if (w === 'P') {
+    level = level + 1;
+    stats.wins++;
+    say(`Victory! Next game is level ${level}.`);
+  } else {
+    stats.losses++;
+    level = 1;
+    say('The computer wins. Difficulty resets to level 1.');
+  }
+  stats.best = Math.max(stats.best, level);
+  stats.level = level;
+  save();
+  render();
+}
+
+function btn(label, fn, disabled) {
+  const b = document.createElement('button');
+  b.className = 'btn'; b.textContent = label; b.disabled = disabled; b.onclick = fn;
+  return b;
+}
+
+function render() {
+  const bd = document.getElementById('board');
+  bd.innerHTML = '';
+  board.forEach((p, i) => {
+    const d = document.createElement('div');
+    d.className = 'c';
+    if (phase === 'setup' && rowOf(i) >= 5) d.classList.add('setup');
+    if (i === sel) d.classList.add('sel');
+    if (legal.includes(i)) { if (p) d.classList.add('target'); else d.innerHTML = '<div class="dot"></div>'; }
+    if (p) {
+      const mine = p.side === 'P';
+      const shown = (mine || p.rev) ? p.r : '?';
+      d.innerHTML = `<div class="${mine ? 'p' : 'e'}">${shown}</div>`;
+    }
+    d.onclick = () => phase === 'setup' ? tapSetup(i) : tapBoard(i);
+    bd.appendChild(d);
+  });
+
+  const tray = document.getElementById('tray');
+  tray.innerHTML = '';
+  if (phase === 'setup') {
+    RANKS.forEach(([id]) => {
+      const b = document.createElement('button');
+      b.textContent = `${id} ×${remaining[id]}`;
+      b.disabled = remaining[id] === 0;
+      if (picked === id) b.classList.add('on');
+      b.onclick = () => { picked = picked === id ? null : id; render(); };
+      tray.appendChild(b);
+    });
+    const left = Object.values(remaining).some(n => n > 0);
+    tray.appendChild(btn('Start game', startGame, left));
+  } else {
+    tray.appendChild(btn('New game', newSetup, false));
+  }
+
+  document.getElementById('stats').textContent =
+    `Level ${level} · Wins ${stats.wins} · Losses ${stats.losses} · Best level ${stats.best}`;
+}
+
+newSetup();
+</script>
+</body>
+</html>
