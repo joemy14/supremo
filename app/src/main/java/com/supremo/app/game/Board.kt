@@ -77,4 +77,10 @@ class Board {
             piece.rank == Rank.FLAG && pos.row == farRow
         }
     }
+
+    fun copy(): Board {
+        val b = Board()
+        squares.forEach { (pos, piece) -> b.squares[pos] = piece }
+        return b
+    }
 }
