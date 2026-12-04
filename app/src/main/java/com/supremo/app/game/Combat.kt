@@ -1,28 +1,22 @@
 package com.supremo.app.game
 
 enum class Outcome {
-    ATTACKER_WINS,   // defender removed, attacker keeps its square
+    ATTACKER_WINS,   // defender removed, attacker moves onto the square
     DEFENDER_WINS,   // attacker removed, defender keeps its square
-    BOTH_REMOVED     // equal ranks: both pieces removed
+    BOTH_REMOVED     // equal ranks: both removed
 }
 
 object Combat {
 
     /** True if an attacking piece of rank [a] beats a defending piece of rank [b]. */
-    private fun beats(a: Rank, b: Rank): Boolean = when {
-        // Any piece captures the Flag.
-        b == Rank.FLAG -> true
-        // A Flag can't win a challenge against a piece other than a Flag.
-        a == Rank.FLAG -> false
-        // Spies beat every officer, but lose to a Private.
-        a == Rank.SPY -> b.isOfficer
-        // Only a Private beats a Spy.
-        b == Rank.SPY -> a == Rank.PRIVATE
-        // Everything else: higher strength wins.
+    fun beats(a: Rank, b: Rank): Boolean = when {
+        b == Rank.FLAG -> true              // any piece captures the Flag
+        a == Rank.FLAG -> false             // the Flag can't attack
+        a == Rank.SPY -> b.isOfficer        // Spies beat officers
+        b == Rank.SPY -> a == Rank.PRIVATE  // only a Private beats a Spy
         else -> a.strength > b.strength
     }
 
-    /** Resolves a challenge. Any piece captures the Flag, otherwise equal ranks remove each other. */
     fun resolve(attacker: Rank, defender: Rank): Outcome = when {
         defender == Rank.FLAG -> Outcome.ATTACKER_WINS
         attacker == defender -> Outcome.BOTH_REMOVED
@@ -31,7 +25,6 @@ object Combat {
         else -> Outcome.BOTH_REMOVED
     }
 
-    /** A challenge that captures the Flag ends the game. */
     fun capturesFlag(attacker: Rank, defender: Rank, outcome: Outcome): Boolean =
         defender == Rank.FLAG && outcome == Outcome.ATTACKER_WINS
 }
