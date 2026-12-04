@@ -1,6 +1,5 @@
 package com.supremo.app.game
 
-/** What happened after a player tried to move. The UI uses this to animate and show reveals. */
 sealed interface MoveResult {
     data class Moved(val from: Position, val to: Position) : MoveResult
 
@@ -17,7 +16,6 @@ sealed interface MoveResult {
 
 class Game(val board: Board = Board()) {
 
-    /** The player always moves first. */
     var turn: Side = Side.PLAYER
         private set
 
@@ -26,10 +24,6 @@ class Game(val board: Board = Board()) {
 
     val isOver: Boolean get() = winner != null
 
-    /**
-     * Checks both armies before the first move.
-     * Returns null if the game can start, otherwise a message describing the problem.
-     */
     fun start(): String? {
         board.validateSetup(Side.PLAYER)?.let { return "Your setup: $it" }
         board.validateSetup(Side.COMPUTER)?.let { return "Computer setup: $it" }
@@ -38,11 +32,9 @@ class Game(val board: Board = Board()) {
         return null
     }
 
-    /** Squares the piece at [from] may move to. Empty if it isn't the current side's piece. */
     fun legalMoves(from: Position): List<Position> {
         val piece = board.pieceAt(from) ?: return emptyList()
         if (isOver || piece.side != turn) return emptyList()
-        // A piece can move to an empty square or challenge an enemy piece, but never onto its own side.
         return from.neighbors().filter { to ->
             board.pieceAt(to)?.side != piece.side
         }
@@ -67,12 +59,8 @@ class Game(val board: Board = Board()) {
                 Outcome.ATTACKER_WINS -> {
                     board.remove(to)
                     board.move(from, to)
-                    board.place(to, piece.copy(revealed = true))
                 }
-                Outcome.DEFENDER_WINS -> {
-                    board.remove(from)
-                    board.place(to, target.copy(revealed = true))
-                }
+                Outcome.DEFENDER_WINS -> board.remove(from)
                 Outcome.BOTH_REMOVED -> {
                     board.remove(from)
                     board.remove(to)
@@ -85,7 +73,6 @@ class Game(val board: Board = Board()) {
             }
         }
 
-        // Second win condition: the mover's Flag reached the far edge.
         if (board.hasFlagReachedFarEdge(piece.side)) {
             winner = piece.side
         }
