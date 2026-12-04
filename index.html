@@ -5,34 +5,65 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Supremo</title>
 <style>
-  body{margin:0;background:#FBF6F6;font-family:sans-serif;color:#3A2F31;text-align:center;padding:8px}
-  h1{color:#7A1F2B;margin:6px 0}
-  #msg{min-height:44px;padding:0 10px;font-size:15px}
-  #stats{font-size:13px;margin-bottom:6px}
-  #board{display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(8,1fr);
-         width:min(96vw,420px);aspect-ratio:9/8;margin:auto;border:2px solid #7A1F2B;background:#fff}
-  .c{border:0.5px solid #D9C4C6;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
-     font-size:11px;font-weight:bold;cursor:pointer;position:relative}
-  .c.setup{background:#FBF6F6}
-  .c.sel{background:#F3DADD}
-  .c.target{outline:3px solid #7A1F2B;outline-offset:-3px}
-  .p,.e{width:82%;height:82%;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
-  .p{background:#7A1F2B}
-  .e{background:#3A2F31}
-  .dot{width:30%;height:30%;border-radius:50%;background:rgba(122,31,43,.4)}
-  #tray{margin-top:10px}
-  #tray button{margin:3px;padding:6px 8px;border:0;border-radius:14px;background:#F3DADD;color:#3A2F31;font-weight:bold;font-size:13px}
-  #tray button.on{background:#7A1F2B;color:#fff}
-  #tray button:disabled{opacity:.4}
-  #tray button.btn{background:#7A1F2B;color:#fff;padding:10px 18px;font-size:16px}
+:root{--bg:#FBF6F6;--fg:#3A2F31;--maroon:#7A1F2B;--board:#fff;--line:#D9C4C6;--setup:#FBF6F6;--sel:#F3DADD;--enemy:#3A2F31;--chip:#F3DADD;--chipfg:#3A2F31;--note:#F3DADD}
+body.dark{--bg:#1E1719;--fg:#F3DADD;--maroon:#C2505F;--board:#2B2225;--line:#4A3A3E;--setup:#261C1F;--sel:#5A2A33;--enemy:#15100F;--chip:#3A2D31;--chipfg:#F3DADD;--note:#3A2D31}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:sans-serif;text-align:center;padding:8px;min-height:100vh;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center}
+button{border:0;border-radius:14px;padding:8px 12px;font-weight:bold;font-size:13px;background:var(--chip);color:var(--chipfg);cursor:pointer}
+button.primary{background:var(--maroon);color:#fff;padding:10px 18px;font-size:16px}
+button.on{background:var(--maroon);color:#fff}
+button:disabled{opacity:.4}
+h1{color:var(--maroon);margin:6px 0}
+#msg{min-height:44px;margin:8px auto;max-width:420px;padding:10px;font-size:15px;border-radius:10px;line-height:1.45}
+#msg.banner{background:var(--note);border:2px solid var(--maroon);font-size:17px}
+#msg b{color:var(--maroon)}
+#stats{font-size:13px;margin-bottom:6px}
+#board{display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(8,1fr);width:min(96vw,420px);aspect-ratio:9/8;margin:auto;border:2px solid var(--maroon);background:var(--board)}
+.c{border:0.5px solid var(--line);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;cursor:pointer;position:relative}
+.c.setup{background:var(--setup)}
+.c.sel{background:var(--sel)}
+.c.target{outline:3px solid var(--maroon);outline-offset:-3px}
+.p,.e{width:82%;height:82%;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+.p{background:var(--maroon)}
+.e{background:var(--enemy)}
+.dot{width:30%;height:30%;border-radius:50%;background:rgba(122,31,43,.4)}
+.arrive>div{animation:pop .35s ease-out}
+.flash{animation:flash .6s ease-in-out 2}
+#board.won{animation:win .8s ease-in-out 3}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes flash{0%,100%{box-shadow:inset 0 0 0 0 var(--maroon)}50%{box-shadow:inset 0 0 0 4px var(--maroon)}}
+@keyframes win{0%,100%{box-shadow:0 0 0 0 var(--maroon)}50%{box-shadow:0 0 0 8px var(--maroon)}}
+#tray{margin-top:10px}
+#tray button{margin:3px;padding:6px 8px;font-size:13px}
+.foot{margin-top:auto;padding-top:28px}
+.foot button{background:transparent;border:1px solid var(--maroon);color:var(--maroon)}
+.hidden{display:none !important}
+#guide{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px}
+#guide .card{background:var(--bg);color:var(--fg);border-radius:14px;padding:14px;max-width:460px;max-height:90vh;overflow:auto;text-align:left}
+#guide table{width:100%;border-collapse:collapse;font-size:12px}
+#guide td,#guide th{border-bottom:1px solid var(--line);padding:5px;vertical-align:top;text-align:left}
 </style>
 </head>
 <body>
+<div class="top">
+  <button id="guideBtn">Guide</button>
+  <button id="darkBtn">Dark mode</button>
+</div>
 <h1>Supremo</h1>
 <div id="msg"></div>
 <div id="stats"></div>
 <div id="board"></div>
 <div id="tray"></div>
+<div class="foot"><button id="newBtn">New game</button></div>
+
+<div id="guide" class="hidden">
+  <div class="card">
+    <button id="closeGuide" style="float:right">Close</button>
+    <h3>Guide: what beats what</h3>
+    <div id="guideBody"></div>
+  </div>
+</div>
 
 <script>
 const COLS = 9, ROWS = 8, BIG = 100000;
@@ -47,12 +78,13 @@ const ARMY = {F:1,Sp:2,Pt:6,Sg:1,'2Lt':1,'1Lt':1,Cp:1,Mj:1,LtC:1,Col:1,G1:1,G2:1
 
 const isOfficer = r => r !== 'F' && r !== 'Sp' && STR[r] >= 2;
 function beats(a, b) {
-  if (b === 'F') return true;          // any piece captures the Flag
+  if (b === 'F') return true;
   if (a === 'F') return false;
-  if (a === 'Sp') return isOfficer(b); // Spy beats officers
-  if (b === 'Sp') return a === 'Pt';   // only a Private beats a Spy
+  if (a === 'Sp') return isOfficer(b);
+  if (b === 'Sp') return a === 'Pt';
   return STR[a] > STR[b];
 }
+// 'att' = attacker wins, 'def' = defender wins, 'both' = both removed
 function resolve(a, b) {
   if (b === 'F') return 'att';
   if (a === b) return 'both';
@@ -81,46 +113,61 @@ function shuffle(a) {
   return a;
 }
 
-// Applies a move to a copy of the board. Returns the new board and the winner, if any.
+// Applies a move to a copy of the board. Survivors stay hidden; the eaten piece's rank is reported in the message.
 function apply(b, f, t) {
   const nb = b.slice();
   const m = nb[f], tg = nb[t];
   nb[f] = null;
-  let winner = null;
+  let winner = null, ev = null;
   if (!tg) {
     nb[t] = {...m};
   } else {
     const o = resolve(m.r, tg.r);
-    if (o === 'att') { nb[t] = {...m, rev: true}; if (tg.r === 'F') winner = m.side; }
-    else if (o === 'def') { nb[t] = {...tg, rev: true}; }
+    ev = {attSide: m.side, attR: m.r, defR: tg.r, o};
+    if (o === 'att') { nb[t] = {...m}; if (tg.r === 'F') winner = m.side; }
+    else if (o === 'def') { nb[t] = {...tg}; }
     else nb[t] = null;
   }
   if (!winner) {
     const fi = nb.findIndex(p => p && p.side === m.side && p.r === 'F');
     if (fi >= 0 && rowOf(fi) === (m.side === 'P' ? 0 : ROWS - 1)) winner = m.side;
   }
-  return {b: nb, winner};
+  return {b: nb, winner, ev};
+}
+
+function report(ev) {
+  const mine = ev.attSide === 'P';
+  const who = mine ? 'You' : 'The computer';
+  const attTxt = mine ? `your <b>${NAME[ev.attR]}</b>` : 'an enemy piece';
+  if (ev.o === 'att') {
+    const flag = ev.defR === 'F' ? ' The flag was captured!' : '';
+    return `${who} attacked with ${attTxt} and won. Eaten piece: a <b>${NAME[ev.defR]}</b>.${flag}`;
+  }
+  if (ev.o === 'def') {
+    return `${who} attacked with ${attTxt} and lost. Eaten piece: a <b>${NAME[ev.attR]}</b>.`;
+  }
+  return `${who} attacked with ${attTxt}; both were removed. Eaten pieces: <b>${NAME[ev.attR]}</b> and <b>${NAME[ev.defR]}</b>.`;
 }
 
 function placeComputer(lv) {
-  const free = shuffle([...Array(27).keys()]);   // rows 0-2
+  const free = shuffle([...Array(27).keys()]); // rows 0-2
   const ranks = [];
   for (const k in ARMY) for (let n = 0; n < ARMY[k]; n++) ranks.push(k);
   const put = (rk, i) => {
-    board[i] = {side:'C', r:rk, rev:false};
+    board[i] = {side:'C', r:rk};
     ranks.splice(ranks.indexOf(rk), 1);
     free.splice(free.indexOf(i), 1);
   };
   if (lv >= 2) {
-    put('F', free.find(i => rowOf(i) === 0));          // Flag in back row
-    put('Sp', free.find(i => rowOf(i) === 2));         // Spies in front row
+    put('F', free.find(i => rowOf(i) === 0));
+    put('Sp', free.find(i => rowOf(i) === 2));
     put('Sp', free.find(i => rowOf(i) === 2));
   }
   if (lv >= 3) {
     const fi = board.findIndex(p => p && p.r === 'F');
     nbrs(fi).filter(i => free.includes(i)).slice(0, 2).forEach(i => put('Pt', i));
   }
-  free.forEach((i, n) => { board[i] = {side:'C', r:ranks[n], rev:false}; });
+  free.forEach((i, n) => { board[i] = {side:'C', r:ranks[n]}; });
 }
 
 function val(r) { return r === 'F' ? 0 : r === 'Sp' ? 3 : STR[r]; }
@@ -129,7 +176,7 @@ function evalBoard(b) {
   b.forEach((p, i) => {
     if (!p) return;
     if (p.side === 'C') { s += val(p.r); if (p.r === 'F') s += rowOf(i) * 5; }
-    else s -= p.rev ? val(p.r) : val('Pt');        // hidden enemy pieces count as Privates
+    else s -= val('Pt'); // every hidden enemy piece counts as a Private
   });
   return s;
 }
@@ -160,13 +207,18 @@ function chooseMove(b, lv) {
   return best;
 }
 
-// ----- game state -----
+// ----- state -----
 let stats = JSON.parse(localStorage.getItem('supremo') || 'null') || {wins:0, losses:0, best:1, level:1};
 let level = stats.level;
-let board, phase, sel = null, legal = [], picked = null, remaining, winner = null;
+let board, phase, sel = null, legal = [], picked = null, remaining;
+let fx = {arrive:[], flash:[], win:false};
 
 function save() { localStorage.setItem('supremo', JSON.stringify(stats)); }
-function say(t) { document.getElementById('msg').textContent = t; }
+function say(html, banner) {
+  const m = document.getElementById('msg');
+  m.innerHTML = html;
+  m.classList.toggle('banner', !!banner);
+}
 function levelHint() {
   const how = level === 1 ? 'moves randomly' : level === 2 ? 'looks 1 move ahead' : 'looks 2 moves ahead';
   return `Level ${level}: computer ${how}. Place your pieces in the bottom three rows.`;
@@ -176,7 +228,8 @@ function newSetup() {
   board = Array(COLS * ROWS).fill(null);
   placeComputer(level);
   remaining = {...ARMY};
-  picked = null; phase = 'setup'; sel = null; legal = []; winner = null;
+  picked = null; phase = 'setup'; sel = null; legal = [];
+  fx = {arrive:[], flash:[], win:false};
   say(levelHint());
   render();
 }
@@ -188,10 +241,25 @@ function tapSetup(i) {
     board[i] = null;
     remaining[p.r]++;
   } else if (picked && remaining[picked] > 0) {
-    board[i] = {side:'P', r:picked, rev:false};
+    board[i] = {side:'P', r:picked};
     remaining[picked]--;
     if (remaining[picked] === 0) picked = null;
   }
+  render();
+}
+
+function autoPlace() {
+  if (phase !== 'setup') return;
+  for (let i = 0; i < board.length; i++) if (rowOf(i) >= 5) board[i] = null;
+  remaining = {...ARMY};
+  const cells = [...Array(27).keys()].map(k => k + 45); // rows 5-7
+  shuffle(cells);
+  const ranks = [];
+  for (const k in ARMY) for (let n = 0; n < ARMY[k]; n++) ranks.push(k);
+  shuffle(ranks);
+  ranks.forEach((rk, n) => { board[cells[n]] = {side:'P', r:rk}; remaining[rk]--; });
+  picked = null;
+  say('Army placed randomly. Tap a piece to remove it, or press Auto place again.');
   render();
 }
 
@@ -212,50 +280,65 @@ function tapBoard(i) {
 }
 
 function playerMove(f, t) {
-  let text = '';
-  const mine = board[f], theirs = board[t];
-  if (theirs) text += `Your ${NAME[mine.r]} challenged ${NAME[theirs.r]}. `;
+  const mover = board[f].side;
+  const parts = [];
+  fx = {arrive:[], flash:[], win:false};
   const r = apply(board, f, t);
   board = r.b; sel = null; legal = [];
-  if (r.winner) { finish(r.winner); return; }
+  if (board[t] && board[t].side === mover) fx.arrive.push(t);
+  fx.flash.push(f, t);
+  if (r.ev) parts.push(report(r.ev));
+  if (r.winner) { finishGame(r.winner, parts); return; }
 
   const m = chooseMove(board, level);
-  if (!m) { finish('P'); return; }
-  const cm = board[m[0]], ct = board[m[1]];
-  if (ct) text += `Computer's ${NAME[cm.r]} challenged your ${NAME[ct.r]}. `;
+  if (!m) { finishGame('P', parts); return; }
   const r2 = apply(board, m[0], m[1]);
   board = r2.b;
-  if (r2.winner) { finish(r2.winner); return; }
-  say(text + 'Your move.');
+  if (board[m[1]] && board[m[1]].side === 'C') fx.arrive.push(m[1]);
+  fx.flash.push(m[0], m[1]);
+  if (r2.ev) parts.push(report(r2.ev));
+  if (r2.winner) { finishGame(r2.winner, parts); return; }
+
+  say(parts.join('<br>') + '<br><b>Your move.</b>', true);
   render();
 }
 
-function finish(w) {
+function finishGame(w, parts) {
   phase = 'over'; winner = w; sel = null; legal = [];
+  fx.win = true;
+  let tail;
   if (w === 'P') {
     level = level + 1;
     stats.wins++;
-    say(`Victory! Next game is level ${level}.`);
+    tail = `<b>Victory!</b> Next game is level ${level}.`;
   } else {
     stats.losses++;
     level = 1;
-    say('The computer wins. Difficulty resets to level 1.');
+    tail = '<b>The computer wins.</b> Difficulty resets to level 1.';
   }
   stats.best = Math.max(stats.best, level);
   stats.level = level;
   save();
+  say(parts.concat([tail]).join('<br>'), true);
   render();
 }
+let winner = null;
 
-function btn(label, fn, disabled) {
-  const b = document.createElement('button');
-  b.className = 'btn'; b.textContent = label; b.disabled = disabled; b.onclick = fn;
-  return b;
+function buildGuide() {
+  const rows = RANKS.filter(([id]) => id !== 'F').map(([id, name]) => {
+    const beatsList = RANKS.filter(([x]) => x !== 'F' && x !== id && beats(id, x)).map(([,n]) => n);
+    const beatenBy = RANKS.filter(([x]) => x !== 'F' && x !== id && beats(x, id)).map(([,n]) => n);
+    return `<tr><td><b>${name}</b></td><td>${beatsList.join(', ') || '—'}</td><td>${beatenBy.join(', ') || '—'}</td></tr>`;
+  }).join('');
+  return `<p>Any piece captures the Flag. The Flag can't attack. Equal ranks remove each other.</p>
+    <table><tr><th>Rank</th><th>Beats</th><th>Beaten by</th></tr>${rows}</table>`;
 }
 
 function render() {
   const bd = document.getElementById('board');
   bd.innerHTML = '';
+  const won = fx.win;
+  bd.classList.toggle('won', won);
   board.forEach((p, i) => {
     const d = document.createElement('div');
     d.className = 'c';
@@ -264,12 +347,14 @@ function render() {
     if (legal.includes(i)) { if (p) d.classList.add('target'); else d.innerHTML = '<div class="dot"></div>'; }
     if (p) {
       const mine = p.side === 'P';
-      const shown = (mine || p.rev) ? p.r : '?';
-      d.innerHTML = `<div class="${mine ? 'p' : 'e'}">${shown}</div>`;
+      d.innerHTML = `<div class="${mine ? 'p' : 'e'}">${mine ? p.r : '?'}</div>`;
+      if (fx.arrive.includes(i)) d.classList.add('arrive');
     }
+    if (fx.flash.includes(i)) d.classList.add('flash');
     d.onclick = () => phase === 'setup' ? tapSetup(i) : tapBoard(i);
     bd.appendChild(d);
   });
+  fx = {arrive:[], flash:[], win:false};
 
   const tray = document.getElementById('tray');
   tray.innerHTML = '';
@@ -282,15 +367,37 @@ function render() {
       b.onclick = () => { picked = picked === id ? null : id; render(); };
       tray.appendChild(b);
     });
-    const left = Object.values(remaining).some(n => n > 0);
-    tray.appendChild(btn('Start game', startGame, left));
-  } else {
-    tray.appendChild(btn('New game', newSetup, false));
+    const auto = document.createElement('button');
+    auto.textContent = 'Auto place';
+    auto.onclick = autoPlace;
+    tray.appendChild(auto);
+    const start = document.createElement('button');
+    start.className = 'primary';
+    start.textContent = 'Start game';
+    start.disabled = Object.values(remaining).some(n => n > 0);
+    start.onclick = startGame;
+    tray.appendChild(start);
   }
 
   document.getElementById('stats').textContent =
     `Level ${level} · Wins ${stats.wins} · Losses ${stats.losses} · Best level ${stats.best}`;
 }
+
+// ----- buttons -----
+document.getElementById('newBtn').onclick = newSetup;
+document.getElementById('guideBtn').onclick = () => {
+  document.getElementById('guideBody').innerHTML = buildGuide();
+  document.getElementById('guide').classList.remove('hidden');
+};
+document.getElementById('closeGuide').onclick = () => document.getElementById('guide').classList.add('hidden');
+document.getElementById('guide').onclick = e => { if (e.target.id === 'guide') e.target.classList.add('hidden'); };
+
+function applyDark(on) {
+  document.body.classList.toggle('dark', on);
+  localStorage.setItem('supremo-dark', on ? '1' : '0');
+}
+document.getElementById('darkBtn').onclick = () => applyDark(!document.body.classList.contains('dark'));
+applyDark(localStorage.getItem('supremo-dark') === '1');
 
 newSetup();
 </script>
