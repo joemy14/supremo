@@ -10,7 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.supremo.app.ui.SupremoScreen
+import com.supremo.app.ui.SupremoApp
 import com.supremo.app.ui.theme.SupremoTheme
 
 class MainActivity : ComponentActivity() {
@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
             val report = crashFile.readText()
             crashFile.delete()
             setContent {
-                SupremoTheme {
+                SupremoTheme(dark = false) {
                     Column(
                         modifier = Modifier
                             .padding(12.dp)
@@ -37,9 +37,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            SupremoTheme {
-                SupremoScreen()
-            }
+            SupremoApp()
         }
     }
 }
